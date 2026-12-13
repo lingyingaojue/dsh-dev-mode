@@ -1,13 +1,15 @@
 # Compatibility
 
-This page lists what dsh-dev-mode supports, how support is declared and verified, how to handle preset-id conflicts, how the coordinator preset relates to the DSH `standard` preset, what changes when moving from v1 to v2, and which runtimes the generated programs can use. It reflects plugin version **2.0.1**.
+This page lists what dsh-dev-mode supports, how support is declared and verified, how to handle preset-id conflicts, how the coordinator preset relates to the DSH `standard` preset, what changes when moving from v1 to v2, and which runtimes the generated programs can use. It describes the **DSH 0.3 development build** on `main`; the latest public release is **v2.0.1** for DSH 0.2.x.
 
 ## Support at a glance
 
 | Area | Requirement / status | Verified? |
 | --- | --- | --- |
-| DeepSeek Harness | **0.2.2+**; release notes and docs are verified against `0.2.2-rc.3` | Yes, on Windows 10/11 with `0.2.2-rc.3` |
-| `engines.dsh` floor | `>=0.2.2-rc.3` (declared in [`package.json`](../package.json)) | Enforced by DSH's plugin-manager version check |
+| DeepSeek Harness (development `main`) | **0.3.0-rc.1**; verified against exactly `0.3.0-rc.1` | Yes, on Windows 10/11 with `0.3.0-rc.1` |
+| Latest public release | **v2.0.1**, for DSH 0.2.2-rc.3 / 0.2.x | Yes, on Windows 10/11 with `0.2.2-rc.3` |
+| `engines.dsh` | `^0.3.0-rc.1` (declared in [`package.json`](../package.json)) | Enforced by DSH's plugin-manager version check |
+| Node.js (source/npm DSH only) | `^24.22.3 \|\| >=26.13.1`; the packaged Desktop app bundles this runtime | Required by DSH 0.3 |
 | Operating system | **Windows 10/11** | Yes |
 | macOS / Linux | Not tested | No |
 | Shell used by the presets | PowerShell on Windows; the bash tool is enabled on non-Windows platforms by the bundle's platform condition | Only the Windows path is tested |
@@ -18,11 +20,11 @@ This page lists what dsh-dev-mode supports, how support is declared and verified
 
 ## What "tested" means here
 
-"Tested" means a maintainer ran the flow on **Windows 10/11** with **DSH `0.2.2-rc.3`**, observed the result, and recorded it during the release work. It does not mean:
+"Tested" means a maintainer ran the flow on **Windows 10/11** with **DSH `0.3.0-rc.1`** for the development build (or `0.2.2-rc.3` for the public v2.0.1 release), observed the result, and recorded it during the release work. It does not mean:
 
 - that CI ran an operating-system matrix (CI validates repository files, links, versions, package contents, and skill length, not runtime behavior);
 - that every model, DSH configuration, or permission mode behaves identically;
-- that later DSH `0.2.2` builds, newer minor versions, or other operating systems work, even when the code is expected to.
+- that later DSH `0.3.x` builds, DSH `0.4.x`, or other operating systems work, even when the code is expected to.
 
 The plugin itself makes no attempt to detect or patch DSH behavior differences. When in doubt, treat an untested combination as *expected but unverified* and report what you observe.
 
@@ -31,15 +33,17 @@ The plugin itself makes no attempt to detect or patch DSH behavior differences. 
 `package.json` declares:
 
 ```json
-"engines": { "dsh": ">=0.2.2-rc.3" }
+{
+  "engines": { "dsh": "^0.3.0-rc.1" }
+}
 ```
 
-The README's "DSH 0.2.2+" is the short form of the same statement. The floor is a prerelease tag because that is the version this release was actually tested on; a stable `0.2.2` or newer satisfies the semver range. Versions older than `0.2.2-rc.3` are unsupported: the preset uses plugin entries and fields that older DSH releases do not provide, so loading can fail or silently lose tools.
+The development build's README says "DSH 0.3.0-rc.1". The range `^0.3.0-rc.1` accepts the tested prerelease, a stable 0.3.0, and later 0.3.x releases, but not 0.4.x. Versions older than 0.3.0-rc.1 are unsupported by the development build: it uses `tool-document`, `tool-cordis`, and subagent behavior that older DSH releases do not provide, so loading can fail or silently lose tools. The public v2.0.1 release remains the supported choice for DSH 0.2.x.
 
 Notes:
 
 - Do not bypass the engine check to force installation on an older DSH. The failure mode is a partially composed preset, which is harder to diagnose than a blocked install.
-- There is deliberately no upper bound. A newer DSH is *expected but unverified* until the coordinator preset is re-synced with the new `standard` preset and smoke-tested (see [The standard preset baseline](#the-standard-preset-baseline)).
+- The development range stops before 0.4.0. A newer DSH requires a new standard-preset sync and smoke test (see [The standard preset baseline](#the-standard-preset-baseline)).
 - If two version numbers disagree (`dsh --version`, the desktop app's about screen, `package.json` of an installed bundle), trust the running application and include all observed numbers in a bug report.
 
 ## Operating systems and shells
@@ -78,14 +82,14 @@ Do not "fix" a conflict by editing DSH's own preset files. The plugin is a bundl
 
 ## The standard preset baseline
 
-The coordinator preset (`preset-dev`, id `dev`) is a **line-by-line copy** of the DSH `standard` preset from the tested DSH release — `@deepseek-ai/dsh-web-app/presets/standard.patch.yml` inside the installed application. Only four locations intentionally differ:
+The coordinator preset (`preset-dev`, id `dev`) is a **line-by-line copy** of the DSH 0.3.0-rc.1 `standard` preset — `@deepseek-ai/dsh-web-app/presets/standard.patch.yml` inside the installed application. Only four locations intentionally differ:
 
 1. `persona` — the coordinator constitution replaces the standard persona.
 2. `skill-filesystem` — an extra `customSkillDirs` entry exposes the plugin's `skills/` directory, so `dev-pipeline` is discoverable.
 3. `tool-subagent-control` — `interrupt: true` is enabled so the coordinator can stop children.
 4. `tool-subagent` — `agentPreset: dev-worker` makes every `subagent` call use the lean executor preset automatically.
 
-Everything else (tool plugins, `time-context`, `tool-schedule`, `tool-office`, goal/planning/compaction groups, platform-conditional shell tools, plugin-manager tools, workflow tools) is inherited from that baseline, including any changes DSH made in that release. The executor preset (`preset-dev-worker`) is intentionally small and is not a copy of `standard`.
+Everything else (tool plugins, `time-context`, `tool-schedule`, `tool-document`, `tool-cordis`, `apply_patch`, goal/planning/compaction groups, platform-conditional shell tools, plugin-manager tools, workflow tools) is inherited from that baseline, including any changes DSH made in that release. The executor preset (`preset-dev-worker`) is intentionally small and is not a copy of `standard`.
 
 **After upgrading DSH:**
 
@@ -96,7 +100,7 @@ Everything else (tool plugins, `time-context`, `tool-schedule`, `tool-office`, g
 5. Reinstall the bundle, start a new session, confirm both presets are active, then run the smoke tests in [MAINTAINING.md](MAINTAINING.md).
 6. If a needed plugin package is not available in the older DSH you support, either drop the row or raise the floor — do not reference a package the installation does not ship.
 
-**Drift symptoms if this is skipped:** missing or renamed tools in the coordinator, a preset that fails to activate, silent loss of a newly added capability, or a generated prompt that references a plugin the current DSH does not have. The v2.0.0 release notes list the specific sync work done for `0.2.2-rc.3`; use them as the reference for how the baseline should look.
+**Drift symptoms if this is skipped:** missing or renamed tools in the coordinator, a preset that fails to activate, silent loss of a newly added capability, or a generated prompt that references a plugin the current DSH does not have. The 0.3 sync replaces `tool-office` with `tool-document`, adds `tool-cordis`, follows the new `apply_patch` default, and removes the subagent `cwd` parameter from prompts; use the installed 0.3.0-rc.1 `standard.patch.yml` as the reference.
 
 ## Upgrading from v1
 
@@ -144,18 +148,19 @@ Detection and constraints worth knowing:
 
 ## Version compatibility policy
 
-Plugin versioning follows semver as far as the preset behavior allows:
+Public releases follow semver; internal builds use a prerelease suffix. The default is internal, and a public release is created only on an explicit request. See [VERSIONING.md](../VERSIONING.md) for the full policy.
 
-- **MAJOR** — a changed runtime/execution model or removed behavior (v1→v2 removed the HTTP/script driver and its commands).
+- **MAJOR** — a changed runtime/execution model or removed behavior. The DSH 0.3 adaptation drops DSH 0.2.x support and uses the next public base **3.0.0**; this round is the internal build `3.0.0-internal.1`.
 - **MINOR** — new stages, artifacts, lanes, templates, or supported DSH baselines.
 - **PATCH** — documentation, wording, packaging, and fixes that do not change the contract.
 
-Preset ids `dev` and `dev-worker` are treated as stable API. The DSH floor may rise in a major release when a new baseline requires it; minor releases aim to stay installable on the declared floor. The plugin does not pin a maximum DSH version, so a newer DSH is unverified rather than forbidden — sync and test before relying on it.
+Preset ids `dev` and `dev-worker` are treated as stable API. The DSH floor may rise in a major release when a new baseline requires it. The development build declares `^0.3.0-rc.1`; the public v2.0.1 release declares `>=0.2.2-rc.3` for DSH 0.2.x.
 
 ## Known limitations
 
 - **Windows-only testing.** macOS and Linux are untested; generated-project conventions are Windows-oriented.
-- **One DSH version verified.** `0.2.2-rc.3` was tested; later releases are unverified until the standard-preset sync is done.
+- **One DSH version verified per line.** The development build was tested with `0.3.0-rc.1`; the public v2.0.1 release was tested with `0.2.2-rc.3`. Later releases require a standard-preset sync and smoke test.
+- **Subagent working directory.** DSH 0.3 children start in the coordinator's workspace and do not accept `cwd`; the plugin uses absolute paths and shell `workdir`. A project-level `AGENTS.md` is not auto-loaded, so task briefs tell the child to read it.
 - **GUI acceptance is partially manual.** Complex mouse interactions are reported as `BLOCKED` with manual self-check steps; they are not silently counted as passing.
 - **Unsigned executables.** SmartScreen warnings are documented, not removed; there is no code-signing certificate.
 - **Permissions are deployment-owned.** Restricted permission modes can prevent writes or process launches; the mode explains the block instead of escalating.

@@ -24,6 +24,7 @@ const README_FILES = ['README.md', 'README.zh-CN.md', 'README.zh-TW.md'];
 const REQUIRED_FILES = [
   ...README_FILES,
   'CHANGELOG.md',
+  'VERSIONING.md',
   'LICENSE',
   'CONTRIBUTING.md',
   'SECURITY.md',
@@ -46,7 +47,7 @@ const REQUIRED_FILES = [
   'scripts/ci-check.mjs',
 ];
 
-const PACKAGE_FILE_ENTRIES = ['README.zh-CN.md', 'README.zh-TW.md', 'docs', 'assets', 'locale', 'icon.svg'];
+const PACKAGE_FILE_ENTRIES = ['README.zh-CN.md', 'README.zh-TW.md', 'docs', 'assets', 'locale', 'icon.svg', 'VERSIONING.md'];
 
 const PATCH_MARKERS = [
   'id: preset-dev',
@@ -55,6 +56,10 @@ const PATCH_MARKERS = [
   'id: dev-worker',
   'agentPreset: dev-worker',
   'interrupt: true',
+  'id: tool-document',
+  "name: '@deepseek-ai/dsh-tool-document'",
+  'id: tool-cordis',
+  "name: '@deepseek-ai/dsh-tool-cordis'",
 ];
 
 const SKILL_FILES = [
@@ -65,7 +70,7 @@ const SKILL_FILES = [
   'skills/dev-pipeline/references/troubleshooting.md',
 ];
 
-const README_REQUIRED_LINKS = ['docs/README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE'];
+const README_REQUIRED_LINKS = ['docs/README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'VERSIONING.md', 'LICENSE'];
 
 const CHAR_LIMIT = 8192;
 const MAX_ASSET_BYTES = 256 * 1024;
@@ -220,7 +225,7 @@ function displayPath(targetPath) {
 }
 
 function collectMarkdownFiles() {
-  const files = README_FILES.filter(isFile);
+  const files = [...README_FILES.filter(isFile), ...(isFile('VERSIONING.md') ? ['VERSIONING.md'] : [])];
   let docsEntries = [];
   try {
     docsEntries = readdirSync(join(ROOT, 'docs'))
@@ -293,7 +298,7 @@ function checkReadmeContent(fileRel) {
   const missingRequiredLinks = README_REQUIRED_LINKS.filter((file) => !resolvedTargets.has(resolve(ROOT, file)));
   check(
     missingRequiredLinks.length === 0,
-    `${fileRel} links to docs/README.md, CONTRIBUTING.md, SECURITY.md and LICENSE`,
+    `${fileRel} links to docs/README.md, CONTRIBUTING.md, SECURITY.md, VERSIONING.md and LICENSE`,
     `missing: ${summarize(missingRequiredLinks)}`,
   );
 }
@@ -333,6 +338,13 @@ function checkPackage() {
     `package.json version is a semver string${version ? ` (${version})` : ''}`,
   );
 
+  const engines = pkg.engines;
+  const dshRange = engines && typeof engines === 'object' ? engines.dsh : undefined;
+  check(
+    dshRange === '^0.3.0-rc.1',
+    `package.json engines.dsh is ^0.3.0-rc.1${dshRange ? ` (${dshRange})` : ''}`,
+  );
+
   const patch = pkg.dsh && pkg.dsh.bundle && pkg.dsh.bundle.patch;
   check(typeof patch === 'string' && patch.trim() !== '', 'package.json dsh.bundle.patch is set');
   if (typeof patch === 'string' && patch.trim() !== '') {
@@ -358,22 +370,46 @@ function checkVersionConsistency(pkg) {
     return;
   }
 
-  const match = changelog.match(/^##[ \t]+(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)[ \t]*$/m);
-  if (!match) {
+  const rawHeadings = [...changelog.matchAll(/^##[ \t]+(\S+)[ \t]*$/gm)].map((match) => match[1]);
+  const headings = rawHeadings.filter((value) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(value));
+  if (headings.length === 0) {
     fail('CHANGELOG.md contains a top-level "## x.y.z" version heading');
     return;
   }
 
-  const changelogVersion = match[1];
+  const nonStable = headings.filter((value) => !/^\d+\.\d+\.\d+$/.test(value));
+  check(
+    nonStable.length === 0,
+    'CHANGELOG.md contains only public stable x.y.z version headings',
+    `non-public headings: ${summarize(nonStable)}`,
+  );
+  check(
+    !/-\s*internal\.\d+/i.test(changelog),
+    'CHANGELOG.md does not contain an internal version number',
+  );
+
   const packageVersion = pkg && typeof pkg.version === 'string' ? pkg.version.trim() : '';
   if (!packageVersion) {
     fail('package.json version is available for the CHANGELOG comparison');
     return;
   }
 
+  if (/^\d+\.\d+\.\d+-internal\.\d+$/.test(packageVersion)) {
+    pass(`package.json version is an internal build (${packageVersion}); no CHANGELOG entry is required`);
+    return;
+  }
+
+  if (!/^\d+\.\d+\.\d+$/.test(packageVersion)) {
+    fail(
+      'package.json version is either a public x.y.z or an internal x.y.z-internal.N version',
+      packageVersion,
+    );
+    return;
+  }
+
   check(
-    packageVersion === changelogVersion,
-    `package.json version matches the first CHANGELOG.md version heading (${packageVersion} vs ${changelogVersion})`,
+    packageVersion === headings[0],
+    `public package.json version matches the first CHANGELOG.md version heading (${packageVersion} vs ${headings[0]})`,
   );
 }
 
@@ -393,6 +429,20 @@ function checkCordisPatch() {
     const pattern = new RegExp(`^[ \\t]*(?:-[ \\t]+)?${escapeRegExp(marker)}[ \\t]*$`, 'm');
     check(pattern.test(text), `cordis.patch.yml contains "${marker}"`);
   }
+
+  check(
+    !/^[ \t]*-[ \t]+id:[ \t]*tool-office[ \t]*$/m.test(text) &&
+      !/@deepseek-ai\/dsh-tool-office/.test(text),
+    'cordis.patch.yml does not reference the removed tool-office package',
+  );
+  check(
+    !/^[ \t]*applyPatch:[ \t]*false[ \t]*$/m.test(text),
+    'cordis.patch.yml follows the new apply_patch default (no applyPatch: false)',
+  );
+  check(
+    !/^[ \t]*cwd:[ \t]*/m.test(text),
+    'cordis.patch.yml does not pass a subagent cwd argument',
+  );
 }
 
 /* ------------------------------------------------------------------------ */
@@ -410,6 +460,18 @@ function checkSkillSizes() {
     check(
       characters <= CHAR_LIMIT,
       `${fileRel} is within the ${CHAR_LIMIT}-character limit (${characters})`,
+    );
+  }
+
+  const skill = read('skills/dev-pipeline/SKILL.md');
+  if (skill !== null) {
+    check(
+      !/^[ \t]*cwd:[ \t]*/m.test(skill),
+      'skills/dev-pipeline/SKILL.md does not pass a subagent cwd argument',
+    );
+    check(
+      !/\bworking_directory\s*\(/.test(skill),
+      'skills/dev-pipeline/SKILL.md does not call the removed working_directory tool',
     );
   }
 }

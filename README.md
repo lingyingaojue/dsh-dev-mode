@@ -12,7 +12,7 @@
   <a href="https://github.com/lingyingaojue/dsh-dev-mode/releases"><img alt="Release" src="https://img.shields.io/github/v/release/lingyingaojue/dsh-dev-mode?display_name=tag&amp;sort=semver"></a>
   <a href="https://github.com/lingyingaojue/dsh-dev-mode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lingyingaojue/dsh-dev-mode/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/lingyingaojue/dsh-dev-mode"></a>
-  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-blue">
+  <img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.1-blue">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
 </p>
@@ -44,19 +44,22 @@ Most "make me an app" experiences stop at a plausible-looking code block. Develo
 - **Built for delivery.** Data lives outside the program directory, writes are backed up, the artifact is launched from its final location, and the manual is tested by following it.
 
 > [!NOTE]
-> Developer Mode is a **DSH agent preset**, not a separate app. It requires DeepSeek Harness 0.2.2+ and runs inside a normal DSH session.
+> Developer Mode is a **DSH agent preset**, not a separate app. `main` is the **development build for DeepSeek Harness 0.3.0-rc.1** and runs inside a normal DSH session.
+
+> [!IMPORTANT]
+> The latest **public release is v2.0.1**, which supports DSH 0.2.x. Use that release on older DSH; the development build on `main` declares `engines.dsh: ^0.3.0-rc.1` and will be refused by older engines.
 
 ## At a glance
 
 | | |
 | --- | --- |
 | **What it is** | A developer-mode agent preset for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) |
-| **Requires** | DSH 0.2.2+ (tested with `0.2.2-rc.3`) |
+| **Requires** | DSH 0.3.0-rc.1 (tested with `0.3.0-rc.1`); latest public v2.0.1 supports DSH 0.2.x |
 | **Tested on** | Windows 10/11 |
 | **Modes** | `dev` (coordinator) · `dev-worker` (executor) |
 | **Pipeline** | 7 stages · 3 lanes · 7 quality gates (G0–G6) |
-| **Install** | `github:lingyingaojue/dsh-dev-mode` |
-| **Status** | Active · Windows-tested · no runtime dependencies for the plugin itself |
+| **Install** | `github:lingyingaojue/dsh-dev-mode` (DSH 0.3 development build) |
+| **Status** | Development build for DSH 0.3 · next public `3.0.0` · latest public `v2.0.1` · Windows-tested |
 
 ## How it works
 
@@ -146,6 +149,9 @@ dsh plugin --profile <your-profile> add github:lingyingaojue/dsh-dev-mode
 > [!IMPORTANT]
 > A profile managed exclusively by the desktop app (named `desktop`) cannot be installed or removed from the CLI. Use the in-app plugin settings instead.
 
+> [!NOTE]
+> `main` is the DSH 0.3 development build. On DSH 0.2.x, install the latest public [v2.0.1 release](https://github.com/lingyingaojue/dsh-dev-mode/releases/tag/v2.0.1) instead.
+
 **Upgrade**
 
 Reinstall the plugin using the same method. For local-directory installs, remove it first and then add it again to avoid `ambiguous-install`. Existing sessions keep their original composition; only **new sessions** use the new version.
@@ -191,7 +197,8 @@ dsh plugin --profile <your-profile> remove dsh-dev-mode
 
 | Requirement | Notes |
 | --- | --- |
-| DeepSeek Harness | **0.2.2+**; tested with `0.2.2-rc.3` |
+| DeepSeek Harness | **0.3.0-rc.1** for this development build; tested with exactly `0.3.0-rc.1` |
+| Node.js (source/npm DSH only) | **24.22.3+ in 24.x, or 26.13.1+**; the packaged Desktop app bundles this runtime |
 | Operating system | **Windows 10/11 tested**; other platforms are untested |
 | Plugin runtime | None beyond DSH itself — no Node, Python, or .NET required by the plugin |
 | Generated program | Chosen from what the machine has: Python 3.10+, Node 18+, or a local web page |
@@ -214,11 +221,12 @@ v2 removes the local HTTP background-session driver and its `coder.mjs`/`lib.mjs
 | [docs/MAINTAINING.md](docs/MAINTAINING.md) | Local install, activation checks, smoke tests, releases, CI, rollback |
 | [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md) | Language policy, status, and how to add a translation |
 | [docs/DETAIL.en.md](docs/DETAIL.en.md) | Plugin-manager detail page (English) |
+| [VERSIONING.md](VERSIONING.md) | Internal builds vs. public releases, tags, and CHANGELOG rules |
 | [skills/dev-pipeline/SKILL.md](skills/dev-pipeline/SKILL.md) | The seven-stage SOP used by the agent (Chinese) |
 
 ## Status & roadmap
 
-**Status:** active · `v2.0.1` · Windows-tested · DSH 0.2.2+.
+**Status:** development build for DSH `0.3.0-rc.1` · next public `3.0.0` · latest public `v2.0.1` (DSH 0.2.x) · Windows-tested.
 
 - Validate the flow on macOS/Linux and document remaining platform gaps.
 - Add more project archetypes (beyond Python desktop, local web, and CLI).

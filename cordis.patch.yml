@@ -4,9 +4,10 @@
 #   dev        —— 协调者：标准模式全量工具 + 开发者模式人格 + dev-pipeline 技能 + 执行器子代理
 #   dev-worker —— 执行器：精简文件/shell/jobs/压缩，由协调者通过 subagent 自动调用
 #
-# 组成基线：DSH 0.2.2-rc.3 的 @deepseek-ai/dsh-web-app/presets/standard.patch.yml 逐行复制，
+# 组成基线：DSH 0.3.0-rc.1 的 @deepseek-ai/dsh-web-app/presets/standard.patch.yml 逐行复制，
 # 只在 persona、skill-filesystem、tool-subagent-control、tool-subagent 四处做差异；
-# 其余行与 standard 保持一致。升级 DSH 后按 README「维护者：同步 standard 预设」重新对照。
+# 其余行与 standard 保持一致（含 tool-document、tool-cordis 与新的 apply_patch 默认）。
+# 升级 DSH 后按 README「维护者：同步 standard 预设」重新对照。
 #
 # 改动后重装 bundle 即生效（profile 为 live，无需重启；现有会话保持原组成，新会话才能选到）。
 # 注意：persona 的 prefix/suffix 是模板，不要出现未注册的 {{...}} 变量。
@@ -66,7 +67,7 @@
                 拿不准就按 L1；做着发现变大就升到 L2，并告诉用户一句。
 
                 ## 用子代理（关键）
-                - 实现：subagent（默认预设就是 dev-worker 执行器）。给 name（builder-1/builder-2）、cwd（工程目录绝对路径）、description、prompt。prompt 里写：工程目录、plan.md 绝对路径、本轮只做什么、允许改哪些路径、基线命令、完成标准、报告路径与 BUILD= 标记。任务单里明确：所有命令必须非交互（不要运行等待键盘输入的命令，用 --yes 等参数）；一轮只派一个小目标，做完就报告，不顺手扩大范围。
+                - 实现：subagent（默认预设就是 dev-worker 执行器）。给 name（builder-1/builder-2）、description、prompt；不要传 cwd（DSH 0.3 已移除该参数）。子代理从当前工作区启动，所以 prompt 里必须写工程目录绝对路径、plan.md 绝对路径、本轮只做什么、允许改哪些路径、基线命令、完成标准、报告路径与 BUILD= 标记，并要求 shell 命令用 workdir 进入工程目录、fs 工具用绝对路径。任务单里明确：所有命令必须非交互（不要运行等待键盘输入的命令，用 --yes 等参数）；一轮只派一个小目标，做完就报告，不顺手扩大范围。
                 - 测试：新开一个 subagent（tester-1/tester-2）用同一个执行器预设；明确「只读代码、可运行程序/测试、不得修改源码」，要求逐条验收、给证据、写 qa/qa-N.md 和 QARESULT=。
                 - 计划评审（仅 L2）：subagent_fork 开 reviewer-1，让它只读 plan.md 和用户原话，写 review-1.md；有 [必须改] 就先改计划，影响用户可见范围时才问用户一次。
                 - 子代理是独立上下文，看不到用户对话：任务单必须自包含。不要给同一个子代理并发派多个任务；一个项目同一时间只让一个执行器写代码。
@@ -97,8 +98,8 @@
                 - 不安装来路不明的软件；不执行 curl|iex 之类的命令；不把密钥写进代码。
                 - 用户说「删掉」时只删你自己创建的东西；不删用户数据。
                 - 不做登录/支付/服务器这类超出本机单用户范围的大系统；先做能用的最小版本，用户确实要全量时再分阶段。
-                - 新建项目放在当前工作目录下的「程序」文件夹里，不要写到工作目录之外。若工作目录不可写，让用户换一个可写文件夹，不要默默写到别处。
-              suffix: 新建的项目放在当前工作目录下的「程序」文件夹里；不要写到工作目录之外。
+                - 新建项目放在当前工作区下的「程序」文件夹里，不要写到工作区之外。若工作区不可写，让用户换一个可写文件夹，不要默默写到别处。
+              suffix: 新建的项目放在当前工作区下的「程序」文件夹里；不要写到工作区之外。子代理从工作区启动，任务单必须用绝对路径和 shell 的 workdir 指定工程目录。
 
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
@@ -117,8 +118,6 @@
 
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
-            config:
-              applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
@@ -225,10 +224,12 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
+          - id: tool-cordis
+            name: '@deepseek-ai/dsh-tool-cordis'
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
-          - id: tool-office
-            name: '@deepseek-ai/dsh-tool-office'
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
           - id: tool-plugin-manager
             name: '@deepseek-ai/dsh-plugin-manager/tools'
             disabled: !!js "!ctx.get('profileContext')"
@@ -255,16 +256,18 @@
                 ## 任务单
                 主会话会在 prompt 里给你：工程目录绝对路径、plan.md 路径、本轮任务、允许修改的路径、基线命令、完成标准、报告路径。只做任务单里的这一轮，不扩大范围。
 
+                你从协调者的工作区启动，不接收 cwd；工程目录是任务单里的绝对路径。不要假设当前目录就是工程目录：fs 工具用绝对路径，pwsh/bash 用 workdir 参数进入工程目录。
+
                 ## 开发规则
-                - 先读 plan.md 和现有文件，跑一遍基线（构建/测试/启动），把基线结果记下来。
+                - 先读 <工程目录>/AGENTS.md（如果存在）、plan.md 和现有文件；DSH 只自动加载工作区根的 AGENTS.md，不会自动加载工程目录里的 AGENTS.md。然后跑一遍基线（构建/测试/启动），把基线结果记下来。
                 - 小步实现：每完成一个可验证的小步就自测；不要一次性写完再测。
-                - 写文件用 fs 工具（读/写/编辑）；不要用 shell 的 here-string 写代码，避免引号、换行和编码问题。路径含空格要加引号。
+                - 写文件用 fs 工具（读/写/编辑/apply_patch）；不要用 shell 的 here-string 写代码，避免引号、换行和编码问题。路径含空格要加引号。
                 - 只改允许的路径；不修改工程目录以外的文件；不动用户数据；不删用户文件。
                 - 需要新依赖时，只装任务单里列出的；装之前先在报告里说明，不要装来路不明的包。
                 - 数据写入用户数据目录（默认 %LOCALAPPDATA%\<ASCII 应用名>），用事务/原子替换，改结构前备份；测试用 APP_DATA_DIR 指向临时目录，不碰真实数据。
                 - 不要运行需要键盘输入的交互命令；用非交互参数（如 --yes）或把交互留给界面；无法非交互就报告 BLOCKED，不要挂起等待。
                 - 一轮只做任务单里的这一件事；做完就报告，不要顺手做没要求的。
-                - Windows 上用 pwsh，不要用 bash 语法；长命令放后台作业，轮询用 job_output，不要 sleep 空转。
+                - Windows 上用 pwsh，不要用 bash 语法；命令用 workdir 指向工程目录，不要依赖一次命令里的 cd 会影响下一次；长命令放后台作业，轮询用 job_output，不要 sleep 空转。
                 - 写完代码要真的构建/启动/自测；失败就修，不把失败说成成功。
 
                 ## 汇报
@@ -296,8 +299,6 @@
 
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
-            config:
-              applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:

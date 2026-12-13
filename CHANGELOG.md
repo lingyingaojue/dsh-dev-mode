@@ -2,6 +2,8 @@
 
 本文件记录各版本的用户可见变化。安装与升级方式见 [README](README.md)。
 
+本文件只记录对外公开版本；内部构建与内部版本号不写入本文件，见 [VERSIONING](VERSIONING.md)。
+
 ## 2.0.1
 
 - 发布日期：2026-11-14
@@ -59,6 +61,8 @@
 ---
 
 ## English
+
+This file records public releases only. Internal builds and internal version numbers are intentionally omitted; see [VERSIONING](VERSIONING.md).
 
 ### 2.0.1
 

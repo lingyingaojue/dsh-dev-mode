@@ -2,6 +2,8 @@
 
 **Developer Mode** is an agent preset added to [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) by the `dsh-dev-mode` plugin. A user describes the program they want in plain language; the coordinator plans the work, delegates implementation and testing to DSH-native subagents, verifies the result independently, packages it, and hands over the artifact with a plain-language manual and an acceptance table.
 
+This page describes the **DSH 0.3 development build** on `main`; the latest public release is v2.0.1 for DSH 0.2.x.
+
 It is a preset, not a separate application: it runs inside a normal DSH session and needs nothing beyond DSH itself.
 
 ## What it is
@@ -58,7 +60,8 @@ Small work runs on the fast lane: **L0** is a single-file fix with no new depend
 
 | Requirement | Notes |
 | --- | --- |
-| DeepSeek Harness | **0.2.2+**; tested with `0.2.2-rc.3` |
+| DeepSeek Harness | **0.3.0-rc.1** for the development build; tested with `0.3.0-rc.1` |
+| Node.js (source/npm DSH only) | **24.22.3+ in 24.x, or 26.13.1+**; the packaged Desktop app bundles it |
 | Operating system | **Windows 10/11 tested**; other platforms are untested |
 | Plugin runtime | None beyond DSH itself; no Node, Python, or .NET needed by the plugin |
 | Generated program | Chosen from what the machine actually has: Python 3.10+ (default for data-backed desktop tools), Node 18+, or a local web page with no runtime; .NET only when its SDK is already installed |
