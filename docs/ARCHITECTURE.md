@@ -1,6 +1,6 @@
 # Architecture
 
-This page explains how dsh-dev-mode is built: the two agent presets it installs, how the coordinator delegates work to DSH-native subagents, how the seven stages and seven quality gates are enforced, which artifacts are produced, and how the flow recovers when something fails. It describes plugin version **2.0.1**; internals may change in later releases. See [COMPATIBILITY.md](COMPATIBILITY.md) for the version policy and [CHANGELOG.md](../CHANGELOG.md) for the v2 redesign.
+This page explains how dsh-dev-mode is built: the two agent presets it installs, how the coordinator delegates work to DSH-native subagents, how the seven stages and seven quality gates are enforced, which artifacts are produced, and how the flow recovers when something fails. It describes the **DSH 0.3 development build** on `main`; the latest public release is v2.0.1 for DSH 0.2.x. See [COMPATIBILITY.md](COMPATIBILITY.md) for the version policy and [CHANGELOG.md](../CHANGELOG.md) for public releases.
 
 ## 1. What the plugin installs
 
@@ -13,7 +13,7 @@ The plugin is a DSH bundle, not a standalone application. [`cordis.patch.yml`](.
 
 A third component is not a preset: the **`dev-pipeline` skill** ([`skills/dev-pipeline/SKILL.md`](../skills/dev-pipeline/SKILL.md)) is loaded by the coordinator at the start of a task. It carries the detailed seven-stage SOP, task-brief templates, artifact contracts, quality gates, and failure exits. Splitting the procedure into a skill keeps the persona short, which saves tokens on every turn; the skill is loaded only when the mode actually works.
 
-The coordinator's plugin list is a copy of the DSH `standard` preset (see [COMPATIBILITY.md](COMPATIBILITY.md#the-standard-preset-baseline)) with four deliberate differences: the persona, the custom skill directory for `dev-pipeline`, `interrupt: true` on the subagent-control tool, and `agentPreset: dev-worker` on the `subagent` tool. The executor preset is deliberately much smaller.
+The coordinator's plugin list is a copy of the DSH `0.3.0-rc.1` `standard` preset (see [COMPATIBILITY.md](COMPATIBILITY.md#the-standard-preset-baseline)) with four deliberate differences: the persona, the custom skill directory for `dev-pipeline`, `interrupt: true` on the subagent-control tool, and `agentPreset: dev-worker` on the `subagent` tool. The executor preset is deliberately much smaller.
 
 | Capability | Coordinator (`dev`) | Executor (`dev-worker`) |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ The coordinator's plugin list is a copy of the DSH `standard` preset (see [COMPA
 | Planning (`todo_write`, plan mode, goals) | Yes | No |
 | Delegation (`subagent`, `subagent_fork`, `interrupt_agent`) | Yes | No |
 | Files, search, shell, background jobs | Yes | Yes |
-| Web, schedule, Office, plugin manager | Yes | No |
+| Web, schedule, Document tools, Cordis inspect, plugin manager | Yes | No |
 | Compaction and tool-result pruning | Yes | Yes |
 
 ## 2. Why two presets
@@ -58,6 +58,8 @@ flowchart TD
 ### 4.1 Spawning an executor
 
 The coordinator calls `subagent` with a self-contained task brief. The subagent has its own context and cannot see the user conversation, so the brief must carry everything it needs: the absolute project directory, the absolute path to `plan.md`, the one goal for this round, the paths it may modify, the baseline command, the completion criteria, the report path, and the required machine markers. The `subagent` tool is configured in the coordinator preset with `agentPreset: dev-worker`, so no model or preset override is needed.
+
+DSH 0.3 removed the `cwd` argument from the subagent tools and removed the model-facing `working_directory` tool. A child starts in the coordinator's workspace, so the brief must use absolute paths and tell the child to run shell commands with `workdir` set to the project directory. The child also does not automatically load a project-level `AGENTS.md`; the brief must tell it to read `<project>/AGENTS.md` before work. The plugin never passes `cwd` and never calls `working_directory`.
 
 Rules that the coordinator and skill enforce:
 

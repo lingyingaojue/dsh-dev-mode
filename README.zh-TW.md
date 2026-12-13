@@ -16,7 +16,7 @@
   <a href="https://github.com/lingyingaojue/dsh-dev-mode/releases"><img alt="Release" src="https://img.shields.io/github/v/release/lingyingaojue/dsh-dev-mode?display_name=tag&amp;sort=semver"></a>
   <a href="https://github.com/lingyingaojue/dsh-dev-mode/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lingyingaojue/dsh-dev-mode/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/lingyingaojue/dsh-dev-mode"></a>
-  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-blue">
+  <img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.1-blue">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
 </p>
@@ -50,19 +50,22 @@
 - **為交付而打造。** 資料放在程式目錄之外、寫入前有備份、成品從最終位置啟動，說明書也會實際照著操作一遍來驗證。
 
 > [!NOTE]
-> 開發者模式是**一個 DSH 代理預設**，不是獨立的應用程式。它需要 DeepSeek Harness 0.2.2+，並在一般的 DSH 工作階段中執行。
+> 開發者模式是**一個 DSH 代理預設**，不是獨立的應用程式。`main` 是面向 **DeepSeek Harness 0.3.0-rc.1** 的開發建置，在一般的 DSH 工作階段中執行。
+
+> [!IMPORTANT]
+> 最新**公開版是 v2.0.1**，支援 DSH 0.2.x。舊版 DSH 請使用 v2.0.1；`main` 的開發建置宣告 `engines.dsh: ^0.3.0-rc.1`，舊引擎會拒絕它。
 
 ## 概覽
 
 | | |
 | --- | --- |
 | **這是什麼** | [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的開發者模式代理預設 |
-| **需求** | DSH 0.2.2+（以 `0.2.2-rc.3` 實測） |
+| **需求** | DSH 0.3.0-rc.1（實測正是 `0.3.0-rc.1`）；最新公開版 v2.0.1 支援 DSH 0.2.x |
 | **實測平台** | Windows 10/11 |
 | **模式** | `dev`（協調者）· `dev-worker`（執行器） |
 | **流程** | 7 個階段 · 3 種檔次 · 7 道品質關卡（G0–G6） |
-| **安裝** | `github:lingyingaojue/dsh-dev-mode` |
-| **狀態** | 活躍維護 · 已於 Windows 實測 · 外掛本身沒有額外的執行期相依 |
+| **安裝** | `github:lingyingaojue/dsh-dev-mode`（DSH 0.3 開發建置） |
+| **狀態** | DSH 0.3 開發建置 · 下一個公開版 `3.0.0` · 最新公開版 `v2.0.1` · 已於 Windows 實測 |
 
 <a id="how-it-works"></a>
 
@@ -158,6 +161,9 @@ dsh plugin --profile <your-profile> add github:lingyingaojue/dsh-dev-mode
 > [!IMPORTANT]
 > 由桌面應用程式專屬管理的 profile（名稱為 `desktop`）無法從命令列安裝或移除。請改用應用程式內的外掛設定。
 
+> [!NOTE]
+> `main` 是 DSH 0.3 開發建置。DSH 0.2.x 請安裝最新公開版 [v2.0.1](https://github.com/lingyingaojue/dsh-dev-mode/releases/tag/v2.0.1)。
+
 **升級**
 
 用相同的方式重新安裝外掛。若是從本機目錄安裝，請先移除再加入，以免出現 `ambiguous-install`。既有工作階段會保留原本的組成；只有**新的工作階段**會使用新版本。
@@ -205,7 +211,8 @@ dsh plugin --profile <your-profile> remove dsh-dev-mode
 
 | 需求 | 說明 |
 | --- | --- |
-| DeepSeek Harness | **0.2.2+**；以 `0.2.2-rc.3` 實測 |
+| DeepSeek Harness | 本開發建置要求 **0.3.0-rc.1**；實測正是 `0.3.0-rc.1` |
+| Node.js（僅原始碼／npm 安裝 DSH） | **24.x 的 24.22.3+，或 26.13.1+**；桌面版內建此執行環境 |
 | 作業系統 | **已實測 Windows 10/11**；其他平台尚未實測 |
 | 外掛執行環境 | 除了 DSH 本身之外都不需要——外掛不需要 Node、Python 或 .NET |
 | 產生的程式 | 依機器實際具備的環境選擇：Python 3.10+、Node 18+ 或本機網頁 |
@@ -230,11 +237,12 @@ v2 移除了本機 HTTP 背景工作階段驅動程式，以及它附帶的 `cod
 | [docs/MAINTAINING.md](docs/MAINTAINING.md) | 本機安裝、啟用檢查、冒煙測試、發行、CI、回復 |
 | [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md) | 語言政策、目前狀態，以及如何新增翻譯 |
 | [docs/DETAIL.en.md](docs/DETAIL.en.md) | 外掛管理器詳情頁（英文） |
+| [VERSIONING.md](VERSIONING.md) | 內部版本與公開版本的規則、tag 與 CHANGELOG |
 | [skills/dev-pipeline/SKILL.md](skills/dev-pipeline/SKILL.md) | 代理使用的七階段 SOP（中文） |
 
 ## 狀態與路線圖
 
-**狀態：** 活躍維護 · `v2.0.1` · 已於 Windows 實測 · DSH 0.2.2+。
+**狀態：** DSH `0.3.0-rc.1` 開發建置 · 下一個公開版 `3.0.0` · 最新公開版 `v2.0.1`（DSH 0.2.x）· 已於 Windows 實測。
 
 - 在 macOS／Linux 上驗證流程，並記錄仍待補齊的平台差異。
 - 新增更多專案類型（不只 Python 桌面程式、本機網頁與 CLI）。

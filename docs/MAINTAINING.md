@@ -1,6 +1,6 @@
 # Maintaining dsh-dev-mode
 
-This page is for maintainers working from a source checkout: installing and reinstalling the plugin locally, confirming that both presets are active, running smoke tests, checking the package before a release, cutting a version, keeping translations and the DSH `standard` baseline in sync, rolling back, and handling security reports. It describes the repository at plugin version **2.0.1**.
+This page is for maintainers working from a source checkout: installing and reinstalling the plugin locally, confirming that both presets are active, running smoke tests, checking the package before a release, cutting a version, keeping translations and the DSH `standard` baseline in sync, rolling back, and handling security reports. It describes the **DSH 0.3 development build** on `main`; the latest public release is **v2.0.1** for DSH 0.2.x.
 
 The most important rule: **the plugin is live runtime content.** [`cordis.patch.yml`](../cordis.patch.yml) and everything under [`skills/`](../skills/) change agent behavior, so treat changes to them like code changes and smoke-test them, not like documentation edits.
 
@@ -8,9 +8,9 @@ The most important rule: **the plugin is live runtime content.** [`cordis.patch.
 
 | Tool | Purpose |
 | --- | --- |
-| DeepSeek Harness, `0.2.2-rc.3` or newer | The tested engine; only new sessions pick up changes |
+| DeepSeek Harness, `0.3.0-rc.1` | The tested engine for the development build; only new sessions pick up changes |
 | Windows 10/11 | The only verified platform for the smoke tests below |
-| Node.js and npm | `npm pack --dry-run` and the CI check helper |
+| Node.js `24.22.3+` in 24.x (or `26.13.1+`) and npm | `npm pack --dry-run` and the CI check helper; required by DSH 0.3 |
 | Git | Branching, tags, releases |
 | PowerShell | The tested shell for local commands |
 
@@ -54,8 +54,9 @@ After a reinstall and a new session, check all of the following:
 
 1. `plugin_manager` action `list_plugins` shows **`preset-dev`** and **`preset-dev-worker`**, both with `fiberPhase=active`.
 2. `plugin_manager` action `list_bundles` shows `dsh-dev-mode` at the expected version with the bundle applied.
-3. The mode list (or agent-preset list) contains **Developer Mode** (`dev`) and **Developer Mode · Executor** (`dev-worker`); the DSH `standard` preset must remain the default for ordinary sessions.
-4. The display names and descriptions come from `locale/{zh,en}.json`; the detail page path in `locale/en.json` is `docs/DETAIL.en.md` and in `locale/zh.json` is `docs/DETAIL.md`.
+3. `agentPresets/list` contains **Developer Mode** (`dev`) and **Developer Mode · Executor** (`dev-worker`), and **neither entry has a `broken` field**. This catches a preset row that is active at the Loader level but references a missing package.
+4. The mode list contains the same two entries; the DSH `standard` preset must remain the default for ordinary sessions.
+5. The display names and descriptions come from `locale/{zh,en}.json`; the detail page path in `locale/en.json` is `docs/DETAIL.en.md` and in `locale/zh.json` is `docs/DETAIL.md`.
 
 Failure modes at this step: only one preset active (check for an id conflict), a bundle version that did not change (a link install pointing at another checkout), or the mode visible only in old sessions (a sign that a new session was not created).
 
@@ -84,6 +85,7 @@ Purpose: the coordinator → `dev-worker` → report → independent tester path
    - `.dsh-dev/reports/build-1.md` exists and ends with `BUILD=OK` and the other machine markers (`CHANGED=`, `RUN=`, `SELFTEST=`, `EVIDENCE=`, `BLOCKERS=`, `REPORT=`);
    - `.dsh-dev/qa/qa-1.md` exists with `QARESULT=PASS` (or a justified `FAIL`/`BLOCKED`) and an acceptance checklist;
    - the data-persistence criterion was actually exercised (write, close, reopen, read);
+   - the `subagent` call in the session log has no `cwd` argument; the worker used absolute paths and shell `workdir`, and the project files landed under the project directory rather than the workspace root;
    - the final reply is a plain-language summary, not pasted logs.
 
 ### 3. Full E2E smoke
@@ -120,15 +122,15 @@ The helper is static, uses Node built-ins only, and checks:
 
 - required repository files and the documentation set;
 - `package.json` validity, the bundle patch path, and the expected `files` entries;
-- `package.json` version against the **first** `## x.y.z` heading in `CHANGELOG.md`;
-- required preset markers in `cordis.patch.yml` (`preset-dev`, `preset-dev-worker`, both ids, `agentPreset: dev-worker`, `interrupt: true`);
+- version policy: for a stable `package.json` version, it must match the **first** `## x.y.z` heading in `CHANGELOG.md`; an internal `-internal.N` version needs no CHANGELOG entry, and CHANGELOG headings must stay stable/public;
+- required preset markers in `cordis.patch.yml` (`preset-dev`, `preset-dev-worker`, both ids, `agentPreset: dev-worker`, `interrupt: true`, `tool-document`, `tool-cordis`), the `^0.3.0-rc.1` engine, and the absence of `tool-office`/`cwd:`;
 - an 8192-character limit on each skill file (`SKILL.md` plus the four references);
 - `locale/*.json` metadata and the existence of the detail pages they route to;
-- README content: banner, language-bar links, and the required `docs/README.md` / `CONTRIBUTING.md` / `SECURITY.md` / `LICENSE` links;
-- relative Markdown links, with exact case, across the three READMEs and `docs/*.md`;
+- README content: banner, language-bar links, and the required `docs/README.md` / `CONTRIBUTING.md` / `SECURITY.md` / `VERSIONING.md` / `LICENSE` links;
+- relative Markdown links, with exact case, across the three READMEs, `docs/*.md`, and `VERSIONING.md`;
 - SVG assets (an `<svg>` element, at most 256 KiB) and `skills/` hygiene (no `__pycache__` directories or `.pyc` files).
 
-The workflow adds three steps on an Ubuntu runner (Node 22, Python 3.12): `python -m py_compile` on the Python starter template, `node --check` on the web starter's `app.js`, and `npm pack --dry-run`. Because CI runs on Linux, path case matters: a link that resolves on a case-insensitive Windows disk can still fail in CI.
+The workflow adds three steps on an Ubuntu runner (Node 24.22.3, Python 3.12): `python -m py_compile` on the Python starter template, `node --check` on the web starter's `app.js`, and `npm pack --dry-run`. Because CI runs on Linux, path case matters: a link that resolves on a case-insensitive Windows disk can still fail in CI.
 
 Two practical notes: remove any local `__pycache__` before running the helper (it is gitignored, but the hygiene check still fails on it), and treat the helper as necessary but not sufficient — it does **not** test DSH runtime behavior, generated programs, translations' semantics, or the Windows GUI path. Never present a green CI run as evidence that the plugin behaves correctly; run the smoke tests.
 
@@ -140,7 +142,7 @@ Run from the repository root before every release:
 npm pack --dry-run
 ```
 
-Expected package contents (`package.json` → `files`): `cordis.patch.yml`, `skills/`, `docs/`, `locale/`, `assets/`, `icon.svg`, `README.md`, `README.zh-CN.md`, `README.zh-TW.md`, `CHANGELOG.md`, `LICENSE`, plus npm metadata. Check that:
+Expected package contents (`package.json` → `files`): `cordis.patch.yml`, `skills/`, `docs/`, `locale/`, `assets/`, `icon.svg`, `README.md`, `README.zh-CN.md`, `README.zh-TW.md`, `CHANGELOG.md`, `VERSIONING.md`, `LICENSE`, plus npm metadata. Check that:
 
 - both plugin detail pages are present under `docs/` and are routed by `locale/*.json`;
 - all three README files exist before packing — missing README translations are silently skipped rather than reported as errors;
@@ -159,43 +161,55 @@ Expected package contents (`package.json` → `files`): `cordis.patch.yml`, `ski
 
 ## Versioning and release
 
-### Three places must agree
+The full policy is in [VERSIONING.md](../VERSIONING.md). The default is an **internal build**; a public release happens only when the user explicitly requests one.
 
-Every release updates all three, in this order:
+### Internal build
 
-1. **`package.json`** → `version`
-2. **`CHANGELOG.md`** → a new entry for the same version (the file has a Chinese section and an English section; both need the entry, and the newest version must be the top entry in each)
-3. **Git tag** → annotated `vX.Y.Z` on the release commit
-
-If the CHANGELOG currently carries a version in only one language section, fix it before tagging. The CI helper compares `package.json` with the **first** `## x.y.z` heading in `CHANGELOG.md`, so the newest version must be the first top-level version heading in the file (the English entries currently sit below the Chinese entries as subsections of `## English`). The tag itself is not checked by CI; verify it during the release steps. Version mismatch is the most common cause of a release that installs as "same version" and does not update.
-
-### Release steps
-
-1. Create a branch from `main`; make the changes; update docs that name versions or behavior ([README.md](../README.md), [docs/README.md](README.md), [COMPATIBILITY.md](COMPATIBILITY.md), [CHANGELOG.md](../CHANGELOG.md)).
-2. Update the CHANGELOG with user-visible changes, breaking changes, migration notes, and the tested DSH version.
-3. Bump `package.json` to the same version.
-4. Run `node scripts/ci-check.mjs` (or the equivalent checks described above) and `npm pack --dry-run`; fix everything before tagging.
-5. Open a PR to `main`. CI must be reviewed on the actual run; do not claim it is green from memory. Merging requires a human review of the diff, including the final `cordis.patch.yml` diff.
-6. From `main`, create an annotated tag and push it:
+1. Set the version to `<next-public>-internal.<N>` with npm:
 
    ```powershell
-   git tag -a v2.0.1 -m "dsh-dev-mode 2.0.1"
-   git push origin main --tags
+   npm version 3.0.0-internal.1 --no-git-tag-version
+   # Later internal upload:
+   npm version prerelease --preid internal --no-git-tag-version
    ```
 
-7. Publish the GitHub release with release notes derived from the CHANGELOG:
+2. Do **not** add a CHANGELOG entry. The CHANGELOG contains public versions only, and internal numbers never appear in it.
+3. Commit, open the PR, and let CI pass. The CI helper allows an internal package version without a matching CHANGELOG heading.
+4. Create and push an annotated internal tag, but **do not create a GitHub Release**:
 
    ```powershell
-   gh release create v2.0.1 --notes-file <release-notes-file>
+   git tag -a v3.0.0-internal.1 -m "dsh-dev-mode internal build for DSH 0.3.0-rc.1"
+   git push origin v3.0.0-internal.1
    ```
 
-8. Post-release verification: install the released version from a clean checkout of the tag as a **local directory** (the most reliable route), start a new session, confirm both presets are active, and run the L0 and executor smoke tests. Then reinstall the previous version and verify the rollback path if the release included preset changes.
+5. Reinstall the bundle and verify the version in the plugin manager. The latest public release remains v2.0.1.
 
-The repository spec installs from the default branch (`github:lingyingaojue/dsh-dev-mode`); tags document and archive releases. If you point users at a tag, verify that the installation tooling accepts the tag spec before advertising it.
+### Public release
+
+Only when the user explicitly says to release:
+
+1. Set the public version with `npm version X.Y.Z --no-git-tag-version`.
+2. Add a `## X.Y.Z` entry to both language sections of `CHANGELOG.md` (the Chinese section first, the English section under `## English`). The entry may summarize multiple internal builds, but must never contain an internal version number or internal tag.
+3. Update docs that name versions or behavior ([README.md](../README.md), [docs/README.md](README.md), [COMPATIBILITY.md](COMPATIBILITY.md), [CHANGELOG.md](../CHANGELOG.md)).
+4. Run `node scripts/ci-check.mjs` and `npm pack --dry-run`; fix everything before tagging.
+5. Open a PR to `main`; CI must be reviewed on the actual run, not claimed from memory.
+6. From `main`, create `vX.Y.Z`, push it, and publish the GitHub Release:
+
+   ```powershell
+   git tag -a v3.0.0 -m "dsh-dev-mode 3.0.0"
+   git push origin v3.0.0
+   gh release create v3.0.0 --notes-file <release-notes-file>
+   ```
+
+7. Post-release verification: install the released version from a clean checkout of the tag as a local directory, start a new session, confirm both presets are active, and run the L0 and executor smoke tests.
+
+For a public release, `package.json`, the CHANGELOG entry, and the public tag must agree. For an internal build, the package version and internal tag agree; the CHANGELOG stays on the latest public version. The CI helper compares the package version with the first CHANGELOG heading only when the package version is stable.
+
+The repository spec installs from the default branch (`github:lingyingaojue/dsh-dev-mode`). On DSH 0.2.x, point users at the v2.0.1 release rather than `main`. If you point users at a tag, verify that the installation tooling accepts the tag spec before advertising it.
 
 ## CI checks
 
-CI is intentionally static because spinning up DSH sessions and Windows GUI flows in CI is not currently part of the project. The workflow (`.github/workflows/ci.yml`, helper `scripts/ci-check.mjs`) runs on pushes to `main`, on pull requests, and on manual dispatch, on an Ubuntu runner with Node 22 and Python 3.12. Its steps are:
+CI is intentionally static because spinning up DSH sessions and Windows GUI flows in CI is not currently part of the project. The workflow (`.github/workflows/ci.yml`, helper `scripts/ci-check.mjs`) runs on pushes to `main`, on pull requests, and on manual dispatch, on an Ubuntu runner with Node 24.22.3 and Python 3.12. Its steps are:
 
 1. `node scripts/ci-check.mjs` — the repository checks listed under [Run the CI helper locally](#run-the-ci-helper-locally).
 2. `python -m py_compile skills/dev-pipeline/templates/python-desktop/*.py` — the Python starter must compile.
@@ -218,11 +232,11 @@ CI only validates that translation files exist and that their relative links res
 
 ## Standard preset sync
 
-The coordinator preset is a line-by-line copy of DSH's `standard` preset from the tested release, with four deliberate differences (persona, `skill-filesystem`, `tool-subagent-control`, `tool-subagent`). After a DSH upgrade:
+The coordinator preset is a line-by-line copy of DSH's `0.3.0-rc.1` `standard` preset, with four deliberate differences (persona, `skill-filesystem`, `tool-subagent-control`, `tool-subagent`). After a DSH upgrade:
 
 1. Read the new `@deepseek-ai/dsh-web-app/presets/standard.patch.yml` inside the upgraded installation.
 2. Diff it against `preset-dev` in `cordis.patch.yml` and port additions, removals, and field renames, preserving the four deliberate differences.
-3. Check platform-conditional entries (`tool-bash`/`tool-pwsh`) and optional plugin package paths (for example the plugin-manager and plugin-market tool plugins); a package that no longer exists in the new DSH must not be referenced.
+3. Check platform-conditional entries (`tool-bash`/`tool-pwsh`) and optional plugin package paths (for example the plugin-manager and plugin-market tool plugins); a package that no longer exists in the new DSH must not be referenced. In 0.3, `tool-office` became `tool-document`, `tool-cordis` was added, and `tool-fs.applyPatch` now defaults to the `edit` value.
 4. If the new baseline requires a newer DSH, raise `engines.dsh` and document the new floor; otherwise keep the declared floor installable.
 5. Reinstall, create a new session, verify activation, and run the drift smoke tests.
 6. Record the baseline sync in the CHANGELOG and update [COMPATIBILITY.md](COMPATIBILITY.md) (tested DSH version and baseline notes).
@@ -251,12 +265,13 @@ Avoid putting tokens, credentials, personal paths, or user data into reports, is
 
 ## Pre-release checklist
 
-- [ ] `package.json` version, CHANGELOG entry (both language sections, newest first), and planned tag agree.
+- [ ] Version follows [VERSIONING.md](../VERSIONING.md): an internal build has a `-internal.N` package version and no CHANGELOG entry; a public release has a stable package version, both CHANGELOG language sections, and a matching public tag.
 - [ ] `node scripts/ci-check.mjs` passes locally with no local `__pycache__`/`.pyc` under `skills/`, and the equivalent checks were run if the helper is unavailable.
 - [ ] `npm pack --dry-run` lists exactly the intended files; no logs, `.dsh-dev`, or local paths.
 - [ ] If the starter templates changed, `python -m py_compile skills/dev-pipeline/templates/python-desktop/*.py` and `node --check skills/dev-pipeline/templates/web-local/app.js` pass.
-- [ ] Required files exist: three READMEs, `docs/` set, `DETAIL.md`, `DETAIL.en.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`.
-- [ ] `cordis.patch.yml` matches the current DSH `standard` baseline apart from the four deliberate differences.
+- [ ] Required files exist: three READMEs, `VERSIONING.md`, `docs/` set, `DETAIL.md`, `DETAIL.en.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`.
+- [ ] `cordis.patch.yml` matches the 0.3.0-rc.1 `standard` baseline apart from the four deliberate differences, and `agentPresets/list` has no `broken` entries.
+- [ ] A new L1 session proves the subagent call has no `cwd` and the worker writes to the absolute project path with shell `workdir`.
 - [ ] Reinstall (remove → install) leaves both presets active and `standard` still the default.
 - [ ] L0, executor, and E2E smoke tests were run on Windows 10/11 and their results recorded.
 - [ ] `docs/DETAIL.en.md` is routed by `locale/en.json`; `docs/DETAIL.md` by `locale/zh.json`.

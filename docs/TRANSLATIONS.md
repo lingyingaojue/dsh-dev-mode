@@ -14,8 +14,8 @@ This page describes the language policy for the repository and the plugin: which
 | Language | Tag | Files | Status | Plugin UI |
 | --- | --- | --- | --- | --- |
 | English | `en` | [`README.md`](../README.md), this `docs/` center, [`DETAIL.en.md`](DETAIL.en.md) | **Canonical** | [`locale/en.json`](../locale/en.json) |
-| 简体中文 | `zh-CN` | [`README.zh-CN.md`](../README.zh-CN.md), [`DETAIL.md`](DETAIL.md) | Up to date with v2.0.1 | [`locale/zh.json`](../locale/zh.json) |
-| 繁體中文 | `zh-TW` | [`README.zh-TW.md`](../README.zh-TW.md) | Up to date with v2.0.1 (README only) | No `locale/zh-TW.json`; the plugin UI is only available in the shipped zh/en strings |
+| 简体中文 | `zh-CN` | [`README.zh-CN.md`](../README.zh-CN.md), [`DETAIL.md`](DETAIL.md) | Up to date with the DSH 0.3 development build; latest public v2.0.1 | [`locale/zh.json`](../locale/zh.json) |
+| 繁體中文 | `zh-TW` | [`README.zh-TW.md`](../README.zh-TW.md) | Up to date with the DSH 0.3 development build (README only); latest public v2.0.1 | No `locale/zh-TW.json`; the plugin UI is only available in the shipped zh/en strings |
 | Other languages | — | — | Welcome — see below | Would need a new `locale/<lang>.json` |
 
 Status values have a precise meaning:

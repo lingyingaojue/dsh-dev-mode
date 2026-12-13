@@ -17,8 +17,8 @@ By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 | Tool | Version | Notes |
 | --- | --- | --- |
-| DeepSeek Harness | **0.2.2+** (tested with `0.2.2-rc.3`) | Required to run the presets |
-| Node.js | **22 LTS+** | Only for repo scripts (`scripts/ci-check.mjs`) and `node --check` |
+| DeepSeek Harness | **0.3.0-rc.1** for the development build (tested with `0.3.0-rc.1`); public v2.0.1 supports DSH 0.2.x | Required to run the presets |
+| Node.js | **24.22.3+ in 24.x, or 26.13.1+** | Only for repo scripts (`scripts/ci-check.mjs`) and `node --check`; DSH 0.3 requires this runtime |
 | Python | **3.12+** | Optional; only for compiling the Python starter template |
 | Git | Any recent version | |
 | OS | **Windows 10/11 tested** | macOS/Linux are untested; CI runs on Ubuntu |
@@ -56,6 +56,7 @@ A local-directory install is linked, not copied, so the profile points at your c
 To verify activation, check both levels:
 
 - The plugin manager (or **Settings → Plugins**) lists the **`preset-dev`** and **`preset-dev-worker`** plugins as active, and the `dsh-dev-mode` bundle at the expected version.
+- `agentPresets/list` shows both presets without a `broken` field. A loader-active preset can still reference a missing package.
 - The new-session mode list contains **Developer Mode** (`dev`) and **Developer Mode · Executor** (`dev-worker`); `standard` remains the default for ordinary sessions.
 
 If only one preset is active, suspect an id conflict or a second copy of the bundle; if behavior changes only in old sessions, you did not start a new session.
@@ -106,7 +107,7 @@ If a step fails, capture the evidence path under `.dsh-dev/` (redacted) and expl
   - Do not add hidden HTTP servers, ports, cookies, or background scripts — v2 deliberately uses DSH-native subagents only.
 - **Docs:** update the README(s) and `docs/` when behavior changes; keep relative links resolving. `README.md` (English) is canonical.
 - **Translations:** follow [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md). One language per PR, structure parity with English, no machine-translation dumps; commands, paths, preset ids, and product names stay in English.
-- **Version numbers and the changelog:** do **not** bump `package.json` `version`, change the README status version, or add/modify released `CHANGELOG.md` version headings and dates. Releases are cut by the maintainer. Describe the change in the PR and the maintainer will record it.
+- **Version numbers and the changelog:** do **not** bump `package.json` `version`, change the README status version, or add/modify released `CHANGELOG.md` version headings and dates. The default is an internal build; a public release happens only when explicitly requested. Read [VERSIONING.md](VERSIONING.md). Releases are cut by the maintainer; describe the change in the PR and the maintainer will record it.
 - **CI must be green.** Do not weaken or disable checks to make a PR pass; fix the underlying issue.
 - **No secrets.** Do not commit tokens, cookies, API keys, DSH session ids or URLs, personal file paths, or unredacted `.dsh-dev` logs, screenshots, or QA evidence. Use placeholders such as `<your-profile>` and `<workspace>`.
 - **No generated files.** Do not commit `dist/`, `node_modules/`, `__pycache__/`, `*.pyc`, or `.dsh-dev/` artifacts.
@@ -136,4 +137,4 @@ Note: the plugin UI and agent replies are currently Chinese/English only; the re
 
 ## Releases
 
-Only maintainers cut releases. The procedure (version bump, changelog, reinstall verification, tag) is in [docs/MAINTAINING.md](docs/MAINTAINING.md). Contributors should not include release metadata in feature PRs.
+Only maintainers cut versions. The procedure (internal build vs. public release, version bump, changelog, reinstall verification, tag) is in [VERSIONING.md](VERSIONING.md) and [docs/MAINTAINING.md](docs/MAINTAINING.md). Contributors should not include release metadata in feature PRs.

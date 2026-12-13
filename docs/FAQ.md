@@ -37,7 +37,7 @@ Check in this order:
 3. **Is the bundle active?** Ask the agent to run `plugin_manager` `list_plugins`; `preset-dev` and `preset-dev-worker` should both be active. `list_bundles` should show `dsh-dev-mode` at the expected version with the application applied.
 4. **Are you looking for the right names?** The entries are **Developer Mode** (`dev`) and **Developer Mode · Executor** (`dev-worker`). The second one is internal.
 5. **Did DSH ask for a restart?** If the bundle reports `restart-required`, restart the app, then create a new session.
-6. **Is DSH new enough?** The plugin requires DSH `0.2.2-rc.3` or newer (`engines.dsh: >=0.2.2-rc.3`). An older engine may refuse the install or fail to load the preset.
+6. **Is DSH new enough?** The development build on `main` requires DSH `0.3.0-rc.1` (`engines.dsh: ^0.3.0-rc.1`). The latest public release, v2.0.1, is the choice for DSH 0.2.x. An engine outside the declared range may refuse the install or fail to load the preset.
 7. **Is there an id conflict?** An error mentioning a duplicate agent preset means another preset already uses `dev` or `dev-worker`. See [COMPATIBILITY.md](COMPATIBILITY.md#preset-id-conflicts).
 
 ### Why are there two Developer Mode entries?
@@ -178,7 +178,7 @@ It is **not tested** there. Windows 10/11 is the only platform with recorded ver
 
 ### What are the known limitations?
 
-The short list: Windows-only testing; one DSH version verified; complex GUI interactions cannot always be automated and are marked `BLOCKED`; executables are unsigned and trigger SmartScreen; permissions are controlled by the deployment; preset-id conflicts are fixed manually; the `desktop` profile cannot be managed from the CLI; local-directory reinstalls need remove-then-add; plugin-detail rendering is not verified on every DSH platform; the agent currently works primarily in Chinese and English; and login/payment/multi-user/server-hosted systems are reduced to a local single-user MVP first. The maintained list with details is in [COMPATIBILITY.md](COMPATIBILITY.md#known-limitations).
+The short list: Windows-only testing; one DSH version verified per line (0.3.0-rc.1 development, 0.2.2-rc.3 public); complex GUI interactions cannot always be automated and are marked `BLOCKED`; executables are unsigned and trigger SmartScreen; permissions are controlled by the deployment; preset-id conflicts are fixed manually; the `desktop` profile cannot be managed from the CLI; local-directory reinstalls need remove-then-add; plugin-detail rendering is not verified on every DSH platform; the agent currently works primarily in Chinese and English; and login/payment/multi-user/server-hosted systems are reduced to a local single-user MVP first. The maintained list with details is in [COMPATIBILITY.md](COMPATIBILITY.md#known-limitations).
 
 ### How do I report a bug or get help?
 

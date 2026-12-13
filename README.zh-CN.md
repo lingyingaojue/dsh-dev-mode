@@ -12,7 +12,7 @@
   <a href="https://github.com/lingyingaojue/dsh-dev-mode/releases"><img alt="最新版本" src="https://img.shields.io/github/v/release/lingyingaojue/dsh-dev-mode?display_name=tag&amp;sort=semver"></a>
   <a href="https://github.com/lingyingaojue/dsh-dev-mode/actions/workflows/ci.yml"><img alt="CI 构建状态" src="https://github.com/lingyingaojue/dsh-dev-mode/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/github/license/lingyingaojue/dsh-dev-mode"></a>
-  <img alt="DSH 0.2.2+" src="https://img.shields.io/badge/DSH-0.2.2%2B-blue">
+  <img alt="DSH 0.3.0-rc.1" src="https://img.shields.io/badge/DSH-0.3.0--rc.1-blue">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey">
   <a href="CONTRIBUTING.md"><img alt="欢迎提交 PR" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
 </p>
@@ -46,19 +46,22 @@
 - **从一开始就冲着交付去。** 数据放在程序目录之外，写入前先备份，成品从最终位置启动，说明书要照着走一遍才算数。
 
 > [!NOTE]
-> 开发者模式是一个 **DSH 智能体预设**，不是独立软件。它需要 DeepSeek Harness 0.2.2+，在普通的 DSH 会话里运行。
+> 开发者模式是一个 **DSH 智能体预设**，不是独立软件。`main` 是面向 **DeepSeek Harness 0.3.0-rc.1** 的开发构建，在普通的 DSH 会话里运行。
+
+> [!IMPORTANT]
+> 最新**公开版是 v2.0.1**，支持 DSH 0.2.x。旧版 DSH 请使用 v2.0.1；`main` 的开发构建声明 `engines.dsh: ^0.3.0-rc.1`，旧引擎会拒绝它。
 
 ## 一眼看懂
 
 | | |
 | --- | --- |
 | **它是什么** | 面向 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的开发者模式智能体预设 |
-| **需要什么** | DSH 0.2.2+（实测 `0.2.2-rc.3`） |
+| **需要什么** | DSH 0.3.0-rc.1（实测正是 `0.3.0-rc.1`）；最新公开版 v2.0.1 支持 DSH 0.2.x |
 | **实测平台** | Windows 10/11 |
 | **运行模式** | `dev`（协调者）· `dev-worker`（执行器） |
 | **流程** | 7 个阶段 · 3 种档位 · 7 道质量门（G0–G6） |
-| **安装参数** | `github:lingyingaojue/dsh-dev-mode` |
-| **当前状态** | 活跃维护 · Windows 已实测 · 插件本身没有运行时依赖 |
+| **安装参数** | `github:lingyingaojue/dsh-dev-mode`（DSH 0.3 开发构建） |
+| **当前状态** | DSH 0.3 开发构建 · 下一个公开版 `3.0.0` · 最新公开版 `v2.0.1` · Windows 已实测 |
 
 <a id="how-it-works" name="how-it-works"></a>
 
@@ -154,6 +157,9 @@ dsh plugin --profile <your-profile> add github:lingyingaojue/dsh-dev-mode
 > [!IMPORTANT]
 > 如果你用的 profile 完全由桌面版管理（名为 `desktop`），就不能用命令行安装或卸载，请改用应用内的插件设置。
 
+> [!NOTE]
+> `main` 是 DSH 0.3 开发构建。DSH 0.2.x 请安装最新公开版 [v2.0.1](https://github.com/lingyingaojue/dsh-dev-mode/releases/tag/v2.0.1)。
+
 **升级**
 
 用同样的方式重新安装即可。如果是从本地目录安装的，先卸载再重新添加，避免出现 `ambiguous-install`。已有会话保持原来的组成不变，只有**新建的会话**才会用上新版本。
@@ -201,7 +207,8 @@ dsh plugin --profile <your-profile> remove dsh-dev-mode
 
 | 要求 | 说明 |
 | --- | --- |
-| DeepSeek Harness | **0.2.2+**；实测 `0.2.2-rc.3` |
+| DeepSeek Harness | 本开发构建要求 **0.3.0-rc.1**；实测正是 `0.3.0-rc.1` |
+| Node.js（仅源码/npm 安装 DSH） | **24.x 的 24.22.3+，或 26.13.1+**；桌面版自带该运行时 |
 | 操作系统 | **Windows 10/11 已实测**；其他平台尚未测试 |
 | 插件运行时 | 除 DSH 本身外不需要别的运行时——插件不要求 Node、Python 或 .NET |
 | 生成的程序 | 按这台机器已有的环境来选：Python 3.10+、Node 18+，或者本地网页 |
@@ -226,11 +233,12 @@ v2 移除了本地 HTTP 后台会话驱动，以及配套的 `coder.mjs`/`lib.mj
 | [docs/MAINTAINING.md](docs/MAINTAINING.md) | 本地安装、激活检查、冒烟测试、发布、CI、回滚 |
 | [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md) | 语言政策、当前状态、如何新增一种翻译 |
 | [docs/DETAIL.en.md](docs/DETAIL.en.md) | 插件管理器详情页（英文） |
+| [VERSIONING.md](VERSIONING.md) | 内部版本与公开版本的规则、tag 与 CHANGELOG |
 | [skills/dev-pipeline/SKILL.md](skills/dev-pipeline/SKILL.md) | 智能体使用的七阶段 SOP（中文） |
 
 ## 状态与路线图
 
-**当前状态：** 活跃维护 · `v2.0.1` · Windows 已实测 · DSH 0.2.2+。
+**当前状态：** DSH `0.3.0-rc.1` 开发构建 · 下一个公开版 `3.0.0` · 最新公开版 `v2.0.1`（DSH 0.2.x）· Windows 已实测。
 
 - 在 macOS/Linux 上验证流程，并记录各平台尚存的差距。
 - 增加更多项目类型（目前有 Python 桌面、本地网页和命令行）。
